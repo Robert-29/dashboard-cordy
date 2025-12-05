@@ -21,6 +21,11 @@ app.use(express.json());
 // Servir index.html, index.css, etc.
 app.use(express.static(__dirname));
 
+// Ruta explícita para la raíz
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
 // ===== ENDPOINT: USERS =====
 app.get("/api/users", async (req, res) => {
   try {
