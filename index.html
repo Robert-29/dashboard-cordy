@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard CORDY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">
+        <img src="./cordy.png" alt="CORDY" class="logo-img" onerror="this.style.display='none'">
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" id="btn-csv">📥 Exportar CSV</button>
+        <button class="btn btn-primary" id="btn-pdf">📄 Exportar PDF</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-view="metricas-juego">📊 Métricas de Juego</button>
+      <button class="tab" data-view="monetizacion">💰 Monetización</button>
+      <button class="tab" data-view="usuarios">👥 Usuarios y Roles</button>
+    </div>
+
+    <!-- Filtros y Predicciones -->
+    <div class="filters-container">
+      <div class="filter-group">
+        <label class="filter-label">📅 Filtrar por Meses</label>
+        <select id="filter-months" class="filter-select">
+          <option value="all">Todos los meses</option>
+          <option value="1">Último mes</option>
+          <option value="3">Últimos 3 meses</option>
+          <option value="6">Últimos 6 meses</option>
+          <option value="12">Último año</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label">🔮 Predicciones Futuras</label>
+        <select id="prediction-months" class="filter-select">
+          <option value="0">Sin predicciones</option>
+          <option value="1">+1 mes</option>
+          <option value="3">+3 meses</option>
+          <option value="6">+6 meses</option>
+          <option value="12">+1 año</option>
+          <option value="24">+2 años</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <button id="btn-apply-filters" class="btn btn-primary">Aplicar</button>
+        <button id="btn-reset-filters" class="btn btn-secondary">Limpiar</button>
+      </div>
+    </div>
+
+    <!-- Vista: Métricas de Juego -->
+    <div class="view active" id="metricas-juego">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">DAU</div>
+          <div class="kpi-value" id="kpi-dau">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">MAU</div>
+          <div class="kpi-value" id="kpi-mau">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Churn</div>
+          <div class="kpi-value" id="kpi-churn">-%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Retención D7</div>
+          <div class="kpi-value" id="kpi-d7">-</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">DAU vs MAU</div>
+            <div class="chart-subtitle">Usuarios activos diarios y mensuales</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-dau-mau"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Retención de Usuarios</div>
+            <div class="chart-subtitle">D1, D7 y D30</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-retencion"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Todas las Métricas de Juego</div>
+        </div>
+        <table>
+          <thead>
+            <tr id="tabla-juego-header"></tr>
+          </thead>
+          <tbody id="tabla-juego"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Vista: Monetización -->
+    <div class="view" id="monetizacion">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Ingresos Totales</div>
+          <div class="kpi-value" id="kpi-ingresos">$0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">ARPDAU</div>
+          <div class="kpi-value" id="kpi-arpdau">$0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Conversión</div>
+          <div class="kpi-value" id="kpi-conversion">0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">ROAS</div>
+          <div class="kpi-value" id="kpi-roas">0x</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Ingresos por Mes</div>
+            <div class="chart-subtitle">Evolución mensual</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-ingresos"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">IAP vs Ads</div>
+            <div class="chart-subtitle">Distribución de ingresos</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-iap-ads"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Todas las Métricas de Monetización</div>
+        </div>
+        <table>
+          <thead>
+            <tr id="tabla-monetizacion-header"></tr>
+          </thead>
+          <tbody id="tabla-monetizacion"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Vista: Usuarios y Roles -->
+    <div class="view" id="usuarios">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Usuarios</div>
+          <div class="kpi-value" id="kpi-total-users">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Roles</div>
+          <div class="kpi-value" id="kpi-total-roles">0</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Distribución de Roles</div>
+            <div class="chart-subtitle">Usuarios por rol</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-roles"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Usuarios</div>
+        </div>
+        <table>
+          <thead>
+            <tr id="tabla-users-header"></tr>
+          </thead>
+          <tbody id="tabla-users"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Datos globales
+    let datosJuego = [];
+    let datosMonetizacion = [];
+    let datosUsers = [];
+    let datosRoles = [];
+    let datosUserRoles = [];
+
+    // Datos originales
+    let datosJuegoOriginal = [];
+    let datosMonetizacionOriginal = [];
+
+    // Charts
+    let chartDauMau, chartRetencion, chartIngresos, chartIapAds, chartRolesDistribution;
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.view).classList.add('active');
+      });
+    });
+
+    // Event Listeners para Filtros
+    document.getElementById('btn-apply-filters').addEventListener('click', aplicarFiltrosYPredicciones);
+    document.getElementById('btn-reset-filters').addEventListener('click', limpiarFiltros);
+
+    // Motor de Predicciones - Regresión Lineal Simple
+    function predecirValor(datos, campo, mesesFuturos) {
+      if (datos.length < 2) return null;
+
+      const valores = datos.map(d => d[campo] || 0);
+      const n = valores.length;
+
+      // Calcular pendiente y intercepto
+      let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+      for (let i = 0; i < n; i++) {
+        sumX += i;
+        sumY += valores[i];
+        sumXY += i * valores[i];
+        sumX2 += i * i;
+      }
+
+      const pendiente = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+      const intercepto = (sumY - pendiente * sumX) / n;
+
+      // Predecir valores futuros
+      const predicciones = [];
+      for (let i = 1; i <= mesesFuturos; i++) {
+        const valorPredicho = pendiente * (n + i - 1) + intercepto;
+        predicciones.push(Math.max(0, Math.round(valorPredicho))); // No valores negativos
+      }
+
+      return predicciones;
+    }
+
+    function aplicarFiltrosYPredicciones() {
+      const mesesFiltro = parseInt(document.getElementById('filter-months').value);
+      const mesesPrediccion = parseInt(document.getElementById('prediction-months').value);
+
+      // Restaurar datos originales
+      datosJuego = [...datosJuegoOriginal];
+      datosMonetizacion = [...datosMonetizacionOriginal];
+
+      // Aplicar filtro por meses
+      if (mesesFiltro !== 'all' && !isNaN(mesesFiltro)) {
+        datosJuego = datosJuego.slice(-mesesFiltro);
+        datosMonetizacion = datosMonetizacion.slice(-mesesFiltro);
+      }
+
+      // Aplicar predicciones
+      if (mesesPrediccion > 0) {
+        // Predicciones para métricas de juego
+        const predDAU = predecirValor(datosJuego, 'dau', mesesPrediccion);
+        const predMAU = predecirValor(datosJuego, 'mau', mesesPrediccion);
+        const predD1 = predecirValor(datosJuego, 'd1', mesesPrediccion);
+        const predD7 = predecirValor(datosJuego, 'd7', mesesPrediccion);
+        const predD30 = predecirValor(datosJuego, 'd30', mesesPrediccion);
+
+        // Agregar predicciones a los datos
+        for (let i = 0; i < mesesPrediccion; i++) {
+          datosJuego.push({
+            id: `pred-${i + 1}`,
+            dau: predDAU[i],
+            mau: predMAU[i],
+            d1: predD1[i],
+            d7: predD7[i],
+            d30: predD30[i],
+            churn: 0,
+            prediccion: true
+          });
+        }
+
+        // Predicciones para monetización
+        const predIngresos = predecirValor(datosMonetizacion, 'ingresos', mesesPrediccion);
+        const predARPDAU = predecirValor(datosMonetizacion, 'arpdau', mesesPrediccion);
+
+        for (let i = 0; i < mesesPrediccion; i++) {
+          datosMonetizacion.push({
+            id: `pred-${i + 1}`,
+            ingresos: predIngresos[i],
+            arpdau: predARPDAU[i],
+            iap: Math.round(predIngresos[i] * 0.7),
+            ads: Math.round(predIngresos[i] * 0.3),
+            conversion: 0,
+            roas: 0,
+            prediccion: true
+          });
+        }
+      }
+
+      actualizarDashboard();
+      console.log(`✅ Filtros aplicados: ${mesesFiltro} meses, Predicciones: ${mesesPrediccion} meses`);
+    }
+
+    function limpiarFiltros() {
+      document.getElementById('filter-months').value = 'all';
+      document.getElementById('prediction-months').value = '0';
+
+      datosJuego = [...datosJuegoOriginal];
+      datosMonetizacion = [...datosMonetizacionOriginal];
+
+      actualizarDashboard();
+      console.log('✅ Filtros limpiados');
+    }
+
+    // Cargar datos
+    async function cargarDatos() {
+      try {
+        console.log('🔄 Iniciando carga de datos...');
+
+        const endpoints = [
+          { name: 'metricas-juego', url: '/api/metricas-juego' },
+          { name: 'metricas-monetizacion', url: '/api/metricas-monetizacion' },
+          { name: 'users', url: '/api/users' },
+          { name: 'roles', url: '/api/roles' },
+          { name: 'user-roles', url: '/api/user-roles' }
+        ];
+
+        const responses = await Promise.all(
+          endpoints.map(async (endpoint) => {
+            const response = await fetch(endpoint.url);
+            if (!response.ok) {
+              throw new Error(`Error en ${endpoint.url}: ${response.status}`);
+            }
+            const data = await response.json();
+            return { name: endpoint.name, data };
+          })
+        );
+
+        datosJuego = responses.find(r => r.name === 'metricas-juego').data || [];
+        datosMonetizacion = responses.find(r => r.name === 'metricas-monetizacion').data || [];
+        datosUsers = responses.find(r => r.name === 'users').data || [];
+        datosRoles = responses.find(r => r.name === 'roles').data || [];
+        datosUserRoles = responses.find(r => r.name === 'user-roles').data || [];
+
+        datosJuegoOriginal = [...datosJuego];
+        datosMonetizacionOriginal = [...datosMonetizacion];
+
+        console.log('✅ Datos cargados:', {
+          juego: datosJuego.length,
+          monetizacion: datosMonetizacion.length,
+          users: datosUsers.length
+        });
+
+        actualizarDashboard();
+      } catch (error) {
+        console.error('❌ Error cargando datos:', error);
+      }
+    }
+
+    function actualizarDashboard() {
+      actualizarKPIsJuego();
+      actualizarKPIsMonetizacion();
+      actualizarKPIsUsuarios();
+      crearGraficas();
+      llenarTablas();
+    }
+
+    function actualizarKPIsJuego() {
+      if (datosJuego.length === 0) return;
+
+      const ultimo = datosJuego[datosJuego.length - 1];
+      document.getElementById('kpi-dau').textContent = ultimo.dau || '-';
+      document.getElementById('kpi-mau').textContent = ultimo.mau || '-';
+      document.getElementById('kpi-churn').textContent = (ultimo.churn || 0) + '%';
+      document.getElementById('kpi-d7').textContent = ultimo.d7 || '-';
+    }
+
+    function actualizarKPIsMonetizacion() {
+      if (datosMonetizacion.length === 0) return;
+
+      const totalIngresos = datosMonetizacion.reduce((sum, m) => sum + (m.ingresos || 0), 0);
+      const ultimo = datosMonetizacion[datosMonetizacion.length - 1];
+
+      document.getElementById('kpi-ingresos').textContent = '$' + totalIngresos.toLocaleString();
+      document.getElementById('kpi-arpdau').textContent = '$' + (ultimo.arpdau || 0).toFixed(2);
+      document.getElementById('kpi-conversion').textContent = (ultimo.conversion || 0).toFixed(1) + '%';
+      document.getElementById('kpi-roas').textContent = (ultimo.roas || 0).toFixed(1) + 'x';
+    }
+
+    function actualizarKPIsUsuarios() {
+      document.getElementById('kpi-total-users').textContent = datosUsers.length;
+      document.getElementById('kpi-total-roles').textContent = datosRoles.length;
+    }
+
+    function crearGraficas() {
+      // Generar etiquetas (datos reales + predicciones)
+      const labels = datosJuego.map((d, i) => {
+        if (d.prediccion) {
+          return `Pred ${i - datosJuegoOriginal.length + 1}`;
+        }
+        return `Mes ${i + 1}`;
+      });
+
+      // DAU vs MAU
+      if (chartDauMau) chartDauMau.destroy();
+      const ctxDauMau = document.getElementById('chart-dau-mau');
+      chartDauMau = new Chart(ctxDauMau, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'DAU',
+              data: datosJuego.map(d => d.dau),
+              borderColor: '#4ade80',
+              backgroundColor: 'rgba(74, 222, 128, 0.1)',
+              borderDash: datosJuego.map(d => d.prediccion ? [5, 5] : []),
+              tension: 0.4
+            },
+            {
+              label: 'MAU',
+              data: datosJuego.map(d => d.mau),
+              borderColor: '#f97316',
+              backgroundColor: 'rgba(249, 115, 22, 0.1)',
+              borderDash: datosJuego.map(d => d.prediccion ? [5, 5] : []),
+              tension: 0.4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#e2e8f0' } }
+          },
+          scales: {
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(74,222,128,0.1)' } },
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(74,222,128,0.1)' } }
+          }
+        }
+      });
+
+      // Retención
+      if (chartRetencion) chartRetencion.destroy();
+      const ctxRetencion = document.getElementById('chart-retencion');
+      chartRetencion = new Chart(ctxRetencion, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'D1',
+              data: datosJuego.map(d => d.d1),
+              backgroundColor: datosJuego.map(d => d.prediccion ? 'rgba(74, 222, 128, 0.5)' : '#4ade80')
+            },
+            {
+              label: 'D7',
+              data: datosJuego.map(d => d.d7),
+              backgroundColor: datosJuego.map(d => d.prediccion ? 'rgba(34, 197, 94, 0.5)' : '#22c55e')
+            },
+            {
+              label: 'D30',
+              data: datosJuego.map(d => d.d30),
+              backgroundColor: datosJuego.map(d => d.prediccion ? 'rgba(249, 115, 22, 0.5)' : '#f97316')
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#e2e8f0' } }
+          },
+          scales: {
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(74,222,128,0.1)' } },
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(74,222,128,0.1)' } }
+          }
+        }
+      });
+
+      // Ingresos
+      if (chartIngresos) chartIngresos.destroy();
+      const labelsMonet = datosMonetizacion.map((d, i) => {
+        if (d.prediccion) {
+          return `Pred ${i - datosMonetizacionOriginal.length + 1}`;
+        }
+        return `Mes ${i + 1}`;
+      });
+
+      const ctxIngresos = document.getElementById('chart-ingresos');
+      chartIngresos = new Chart(ctxIngresos, {
+        type: 'bar',
+        data: {
+          labels: labelsMonet,
+          datasets: [{
+            label: 'Ingresos',
+            data: datosMonetizacion.map(d => d.ingresos),
+            backgroundColor: datosMonetizacion.map(d => d.prediccion ? 'rgba(74, 222, 128, 0.5)' : 'rgba(74, 222, 128, 0.8)'),
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#e2e8f0' } }
+          },
+          scales: {
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(74,222,128,0.1)' } },
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(74,222,128,0.1)' } }
+          }
+        }
+      });
+
+      // IAP vs Ads
+      if (chartIapAds) chartIapAds.destroy();
+      const totalIAP = datosMonetizacion.reduce((sum, m) => sum + (m.iap || 0), 0);
+      const totalAds = datosMonetizacion.reduce((sum, m) => sum + (m.ads || 0), 0);
+      const ctxIapAds = document.getElementById('chart-iap-ads');
+      chartIapAds = new Chart(ctxIapAds, {
+        type: 'doughnut',
+        data: {
+          labels: ['IAP', 'Ads'],
+          datasets: [{
+            data: [totalIAP, totalAds],
+            backgroundColor: ['#4ade80', '#f97316']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#e2e8f0' } }
+          }
+        }
+      });
+
+      // Distribución de Roles
+      if (chartRolesDistribution) chartRolesDistribution.destroy();
+      const rolesCounts = {};
+      datosUserRoles.forEach(ur => {
+        const role = datosRoles.find(r => r.id === ur.role_id);
+        if (role) {
+          rolesCounts[role.name] = (rolesCounts[role.name] || 0) + 1;
+        }
+      });
+      const ctxRoles = document.getElementById('chart-roles');
+      chartRolesDistribution = new Chart(ctxRoles, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(rolesCounts),
+          datasets: [{
+            data: Object.values(rolesCounts),
+            backgroundColor: ['#4ade80', '#22c55e', '#f97316', '#ea580c', '#16a34a']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#e2e8f0' } }
+          }
+        }
+      });
+    }
+
+    function llenarTablas() {
+      llenarTabla('tabla-juego', datosJuego);
+      llenarTabla('tabla-monetizacion', datosMonetizacion);
+      llenarTabla('tabla-users', datosUsers);
+    }
+
+    function llenarTabla(id, datos) {
+      const tbody = document.getElementById(id);
+      const thead = document.getElementById(id + '-header');
+
+      if (datos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="100">No hay datos disponibles</td></tr>';
+        return;
+      }
+
+      const keys = Object.keys(datos[0]);
+      thead.innerHTML = keys.map(k => `<th>${k}</th>`).join('');
+
+      tbody.innerHTML = datos.map(row => {
+        const rowClass = row.prediccion ? ' style="background: rgba(249, 115, 22, 0.1);"' : '';
+        return `<tr${rowClass}>` + keys.map(k => `<td>${row[k] ?? '-'}</td>`).join('') + '</tr>';
+      }).join('');
+    }
+
+    // Exportar CSV
+    document.getElementById('btn-csv').addEventListener('click', () => {
+      const csv = [
+        '=== MÉTRICAS DE JUEGO ===',
+        Object.keys(datosJuego[0] || {}).join(','),
+        ...datosJuego.map(row => Object.values(row).join(',')),
+        '',
+        '=== MÉTRICAS DE MONETIZACIÓN ===',
+        Object.keys(datosMonetizacion[0] || {}).join(','),
+        ...datosMonetizacion.map(row => Object.values(row).join(',')),
+        '',
+        '=== USUARIOS ===',
+        Object.keys(datosUsers[0] || {}).join(','),
+        ...datosUsers.map(row => Object.values(row).join(','))
+      ].join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dashboard-cordy.csv';
+      a.click();
+    });
+
+    // Cargar al inicio
+    cargarDatos();
+  </script>
+</body>
+
+</html>

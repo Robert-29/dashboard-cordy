@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard de Juego</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+
+      <div>
+        <img class="logo-image" src="./cordy.png" alt="">
+      </div>
+      <nav>
+        <a class="nav-link active" href="#">Overview</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2>Resumen mensual</h2>
+          <p class="subtitle">Panel ejecutivo de métricas del juego</p>
+        </div>
+        <div class="topbar-right">
+          <div class="actions">
+            <button class="btn btn-3d btn-primary" id="btn-csv">Exportar CSV</button>
+            <button class="btn btn-3d btn-primary" id="btn-pdf">Exportar PDF</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="cards">
+        <div class="card card-mes">
+          <div class="card-mes-header">
+            <p class="card-label">Mes</p>
+            <div class="card-mes-controls">
+              <button class="month-btn-3d" id="btn-mes-toggle" type="button">
+                <span id="month-label">Enero</span>
+                <span class="month-caret">▾</span>
+              </button>
+              <div class="month-dropdown" id="month-dropdown">
+                <button class="month-option">Enero</button>
+                <button class="month-option">Febrero</button>
+                <button class="month-option">Marzo</button>
+                <button class="month-option">Abril</button>
+                <button class="month-option">Mayo</button>
+                <button class="month-option">Junio</button>
+                <button class="month-option">Julio</button>
+                <button class="month-option">Agosto</button>
+                <button class="month-option">Septiembre</button>
+                <button class="month-option">Octubre</button>
+                <button class="month-option">Noviembre</button>
+                <button class="month-option">Diciembre</button>
+              </div>
+            </div>
+          </div>
+          <p class="card-value" id="kpi-mes">Enero</p>
+        </div>
+
+        <div class="card">
+          <p class="card-label">DAU</p>
+          <p class="card-value" id="kpi-dau">-</p>
+        </div>
+        <div class="card">
+          <p class="card-label">MAU</p>
+          <p class="card-value" id="kpi-mau">-</p>
+        </div>
+        <div class="card">
+          <p class="card-label">Ingresos</p>
+          <p class="card-value" id="kpi-ingresos">$ -</p>
+        </div>
+        <div class="card">
+          <p class="card-label">ARPDAU</p>
+          <p class="card-value" id="kpi-arpdau">-</p>
+        </div>
+        <div class="card">
+          <p class="card-label">Churn</p>
+          <p class="card-value" id="kpi-churn">- %</p>
+        </div>
+      </section>
+
+      <section class="filters">
+        <label for="filtro-meses">Rango de meses:</label>
+        <select id="filtro-meses">
+          <option value="todos">Todos</option>
+          <option value="3">Últimos 3</option>
+          <option value="6">Últimos 6</option>
+          <option value="1">Solo mes seleccionado</option>
+        </select>
+      </section>
+
+      <section class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">DAU vs MAU</h3>
+              <p class="chart-subtitle">Evolución mensual de usuarios</p>
+            </div>
+          </div>
+          <canvas id="chart-dau-mau" class="chart-canvas"></canvas>
+          <div class="chart-legend">
+            <button class="legend-btn legend-primary active" data-chart="dau-mau" data-dataset="dau">
+              <span class="chart-legend-dot chart-dot-primary"></span>
+              DAU
+            </button>
+            <button class="legend-btn legend-secondary active" data-chart="dau-mau" data-dataset="mau">
+              <span class="chart-legend-dot chart-dot-secondary"></span>
+              MAU
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Ingresos &amp; ARPDAU</h3>
+              <p class="chart-subtitle">Desempeño financiero del juego</p>
+            </div>
+          </div>
+          <canvas id="chart-ingresos" class="chart-canvas"></canvas>
+          <div class="chart-legend">
+            <button class="legend-btn legend-primary active" data-chart="ingresos" data-dataset="ingresos">
+              <span class="chart-legend-dot chart-dot-primary"></span>
+              Ingresos
+            </button>
+            <button class="legend-btn legend-tertiary active" data-chart="ingresos" data-dataset="arpdau">
+              <span class="chart-legend-dot chart-dot-tertiary"></span>
+              ARPDAU
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-tabs">
+        <button class="tab-btn" data-target="juego">Métricas de juego por mes</button>
+        <button class="tab-btn" data-target="monetizacion">Métricas de monetización por mes</button>
+      </section>
+
+      <section class="panels-grid">
+        <section class="panel panel-hidden" id="juego">
+          <div class="panel-header">
+            <h3>Métricas de juego por mes</h3>
+            <span class="panel-tag">Engagement</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Mes</th>
+                <th>DAU</th>
+                <th>MAU</th>
+                <th>Nuevos usuarios</th>
+                <th>Tiempo sesión (min)</th>
+                <th>Sesiones/día</th>
+                <th>D1</th>
+                <th>D7</th>
+                <th>D30</th>
+                <th>Churn (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-juego">
+              <tr>
+                <td colspan="10">Cargando...</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="panel panel-hidden" id="monetizacion">
+          <div class="panel-header">
+            <h3>Métricas de monetización por mes</h3>
+            <span class="panel-tag panel-tag-alt">Revenue</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Mes</th>
+                <th>Ingresos</th>
+                <th>IAP</th>
+                <th>Ads</th>
+                <th>ARPDAU</th>
+                <th>ARPPU</th>
+                <th>Pagadores</th>
+                <th>CAC</th>
+                <th>ROAS</th>
+                <th>Conversión (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-monetizacion">
+              <tr>
+                <td colspan="10">Cargando...</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    // Ya no necesitamos importar Supabase, usaremos la API local
+
+    const MESES_FIJOS = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+
+    function formatoMoneda(valor) {
+      if (valor == null) return "-";
+      return new Intl.NumberFormat("es-MX", {
+        style: "currency",
+        currency: "MXN",
+        maximumFractionDigits: 0
+      }).format(valor);
+    }
+
+    function formatoNumero(valor, decimales = 1) {
+      if (valor == null) return "-";
+      const num = typeof valor === "string" ? parseFloat(valor) : valor;
+      return num.toFixed(decimales);
+    }
+
+    let chartDauMau = null;
+    let chartIngresos = null;
+
+    let metricasJuegoGlobal = [];
+    let metricasMonetGlobal = [];
+    let mesesDisponibles = [];
+    let mesActualIndex = 0;
+    let filtroMeses = "todos";
+
+    function crearRegistroJuegoVacio(mes) {
+      return {
+        mes,
+        dau: 0,
+        mau: 0,
+        nuevos_usuarios: 0,
+        tiempo_sesion: 0,
+        sesiones: 0,
+        d1: 0,
+        d7: 0,
+        d30: 0,
+        churn: 0
+      };
+    }
+
+    function crearRegistroMonetVacio(mes) {
+      return {
+        mes,
+        ingresos: 0,
+        iap: 0,
+        ads: 0,
+        arpdau: 0,
+        arppu: 0,
+        pagadores: 0,
+        cac: 0,
+        roas: 0,
+        conversion: 0
+      };
+    }
+
+    function inicializarSelectorMes() {
+      mesesDisponibles = MESES_FIJOS.slice();
+
+      const monthBtn = document.getElementById("btn-mes-toggle");
+      const monthLabel = document.getElementById("month-label");
+      const dropdown = document.getElementById("month-dropdown");
+      const kpiMes = document.getElementById("kpi-mes");
+      if (!monthBtn || !monthLabel || !dropdown || !kpiMes) return;
+
+      const opciones = dropdown.querySelectorAll(".month-option");
+
+      opciones.forEach(opt => {
+        const mes = opt.textContent.trim();
+        const index = MESES_FIJOS.indexOf(mes);
+        opt.addEventListener("click", () => {
+          mesActualIndex = index >= 0 ? index : 0;
+          monthLabel.textContent = mes;
+          kpiMes.textContent = mes;
+          dropdown.classList.remove("open");
+          actualizarKPIsParaMes();
+          aplicarFiltroMeses();
+        });
+      });
+
+      let indicePorDefecto = 0;
+      if (metricasJuegoGlobal.length) {
+        const ultimoConDatos =
+          metricasJuegoGlobal.findLast(m => m.dau !== 0 || m.mau !== 0) ||
+          metricasJuegoGlobal[metricasJuegoGlobal.length - 1];
+        const idx = MESES_FIJOS.indexOf(ultimoConDatos.mes);
+        indicePorDefecto = idx >= 0 ? idx : 0;
+      }
+
+      mesActualIndex = indicePorDefecto;
+      monthLabel.textContent = MESES_FIJOS[mesActualIndex];
+      kpiMes.textContent = MESES_FIJOS[mesActualIndex];
+
+      monthBtn.onclick = () => {
+        dropdown.classList.toggle("open");
+      };
+
+      document.addEventListener("click", e => {
+        if (!dropdown.contains(e.target) && e.target !== monthBtn) {
+          dropdown.classList.remove("open");
+        }
+      });
+    }
+
+    function actualizarKPIsParaMes() {
+      if (!mesesDisponibles.length) return;
+
+      const mesSeleccionado = mesesDisponibles[mesActualIndex];
+      const juego = metricasJuegoGlobal.find(m => m.mes === mesSeleccionado);
+      const monet = metricasMonetGlobal.find(m => m.mes === mesSeleccionado) || {};
+
+      document.getElementById("kpi-mes").textContent = mesSeleccionado;
+      document.getElementById("kpi-dau").textContent = juego ? juego.dau : "-";
+      document.getElementById("kpi-mau").textContent = juego ? juego.mau : "-";
+      document.getElementById("kpi-ingresos").textContent =
+        monet.ingresos != null ? formatoMoneda(monet.ingresos) : "-";
+      document.getElementById("kpi-arpdau").textContent =
+        monet.arpdau != null ? formatoNumero(monet.arpdau, 2) : "-";
+      document.getElementById("kpi-churn").textContent =
+        juego && juego.churn != null ? juego.churn + " %" : "-";
+    }
+
+    function setupFiltroMeses() {
+      const select = document.getElementById("filtro-meses");
+      if (!select) return;
+      select.value = filtroMeses;
+      select.addEventListener("change", e => {
+        filtroMeses = e.target.value;
+        aplicarFiltroMeses();
+      });
+    }
+
+    function obtenerDatosFiltrados() {
+      if (!metricasJuegoGlobal.length) return { juego: [], monet: [] };
+
+      if (filtroMeses === "todos") {
+        return { juego: metricasJuegoGlobal, monet: metricasMonetGlobal };
+      }
+
+      if (filtroMeses === "1") {
+        const mesSel = mesesDisponibles[mesActualIndex];
+        return {
+          juego: metricasJuegoGlobal.filter(m => m.mes === mesSel),
+          monet: metricasMonetGlobal.filter(m => m.mes === mesSel)
+        };
+      }
+
+      const n = parseInt(filtroMeses, 10);
+      const total = metricasJuegoGlobal.length;
+      const end = Math.min(total, mesActualIndex + 1);
+      const start = Math.max(0, end - n);
+      const juego = metricasJuegoGlobal.slice(start, end);
+      const monet = metricasMonetGlobal.slice(start, end);
+      return { juego, monet };
+    }
+
+    function aplicarFiltroMeses() {
+      const { juego, monet } = obtenerDatosFiltrados();
+      crearGraficas(juego, monet);
+    }
+
+    function crearGraficas(metricasJuego, metricasMonet) {
+      const styles = getComputedStyle(document.documentElement);
+      const cPrimary = styles.getPropertyValue("--chart-primary").trim();
+      const cSecondary = styles.getPropertyValue("--chart-secondary").trim();
+      const cTertiary = styles.getPropertyValue("--chart-tertiary").trim();
+      const cGrid = styles.getPropertyValue("--chart-grid").trim();
+      const cAxis = styles.getPropertyValue("--chart-axis").trim();
+
+      const labelsMeses = metricasJuego.map(m => m.mes);
+      const datosDAU = metricasJuego.map(m => m.dau);
+      const datosMAU = metricasJuego.map(m => m.mau);
+
+      const datosIngresos = metricasMonet.map(m => m.ingresos);
+      const datosArpdau = metricasMonet.map(m =>
+        m.arpdau != null ? Number(m.arpdau) : null
+      );
+
+      if (chartDauMau) chartDauMau.destroy();
+      if (chartIngresos) chartIngresos.destroy();
+
+      const ctx1 = document.getElementById("chart-dau-mau");
+      chartDauMau = new Chart(ctx1, {
+        type: "line",
+        data: {
+          labels: labelsMeses,
+          datasets: [
+            {
+              label: "DAU",
+              data: datosDAU,
+              borderColor: cPrimary,
+              backgroundColor: cPrimary + "33",
+              fill: true,
+              tension: 0.3,
+              pointRadius: 3
+            },
+            {
+              label: "MAU",
+              data: datosMAU,
+              borderColor: cSecondary,
+              backgroundColor: cSecondary + "33",
+              fill: true,
+              tension: 0.3,
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label(ctx) {
+                  return ctx.dataset.label + ": " + ctx.raw;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: cGrid },
+              ticks: { color: cAxis }
+            },
+            y: {
+              grid: { color: cGrid },
+              ticks: { color: cAxis }
+            }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById("chart-ingresos");
+      chartIngresos = new Chart(ctx2, {
+        data: {
+          labels: labelsMeses,
+          datasets: [
+            {
+              type: "bar",
+              label: "Ingresos",
+              data: datosIngresos,
+              backgroundColor: cPrimary + "aa",
+              borderRadius: 6,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "ARPDAU",
+              data: datosArpdau,
+              borderColor: cTertiary,
+              backgroundColor: cTertiary + "33",
+              fill: false,
+              tension: 0.3,
+              pointRadius: 3,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label(ctx) {
+                  if (ctx.dataset.label === "Ingresos") {
+                    return "Ingresos: " + formatoMoneda(ctx.raw);
+                  }
+                  return "ARPDAU: " + (ctx.raw != null ? ctx.raw.toFixed(2) : "-");
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: cGrid },
+              ticks: { color: cAxis }
+            },
+            y: {
+              position: "left",
+              grid: { color: cGrid },
+              ticks: {
+                color: cAxis,
+                callback(value) {
+                  return value >= 0 ? "$" + value : value;
+                }
+              }
+            },
+            y1: {
+              position: "right",
+              grid: { drawOnChartArea: false },
+              ticks: { color: cAxis }
+            }
+          }
+        }
+      });
+
+      document.querySelectorAll(".legend-btn").forEach(btn => {
+        btn.classList.add("active");
+      });
+      if (chartDauMau.data.datasets[0]) chartDauMau.data.datasets[0].hidden = false;
+      if (chartDauMau.data.datasets[1]) chartDauMau.data.datasets[1].hidden = false;
+      if (chartIngresos.data.datasets[0]) chartIngresos.data.datasets[0].hidden = false;
+
+      const monetAlineado = MESES_FIJOS.map(mes => {
+        const r = (metricasMonet || []).find(x => x.mes === mes);
+        return r || crearRegistroMonetVacio(mes);
+      });
+
+      metricasJuegoGlobal = juegoAlineado;
+      metricasMonetGlobal = monetAlineado;
+
+      const tbodyJuego = document.getElementById("tabla-juego");
+      const tbodyMonet = document.getElementById("tabla-monetizacion");
+
+      tbodyJuego.innerHTML = "";
+      if (errorJuego) {
+        tbodyJuego.innerHTML =
+          "<tr><td colspan='10'>Error Supabase: " +
+          (errorJuego.message || "desconocido") +
+          "</td></tr>";
+      } else {
+        metricasJuegoGlobal.forEach(m => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${m.mes}</td>
+            <td>${m.dau}</td>
+            <td>${m.mau}</td>
+            <td>${m.nuevos_usuarios}</td>
+            <td>${formatoNumero(m.tiempo_sesion)}</td>
+            <td>${formatoNumero(m.sesiones)}</td>
+            <td>${m.d1}</td>
+            <td>${m.d7}</td>
+            <td>${m.d30}</td>
+            <td>${m.churn}</td>
+          `;
+          tbodyJuego.appendChild(tr);
+        });
+      }
+
+      tbodyMonet.innerHTML = "";
+      if (errorMonet) {
+        tbodyMonet.innerHTML =
+          "<tr><td colspan='10'>Error Supabase: " +
+          (errorMonet.message || "desconocido") +
+          "</td></tr>";
+      } else {
+        metricasMonetGlobal.forEach(m => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${m.mes}</td>
+            <td>${formatoMoneda(m.ingresos)}</td>
+            <td>${formatoMoneda(m.iap)}</td>
+            <td>${formatoMoneda(m.ads)}</td>
+            <td>${formatoNumero(m.arpdau, 2)}</td>
+            <td>${formatoNumero(m.arppu, 2)}</td>
+            <td>${m.pagadores}</td>
+            <td>${formatoNumero(m.cac, 2)}</td>
+            <td>${formatoNumero(m.roas, 1)}</td>
+            <td>${formatoNumero(m.conversion, 1)}</td>
+          `;
+          tbodyMonet.appendChild(tr);
+        });
+      }
+
+      inicializarSelectorMes();
+      actualizarKPIsParaMes();
+      aplicarFiltroMeses();
+    }
+
+    function setupPanelTabs() {
+      const tabs = document.querySelectorAll(".tab-btn");
+      tabs.forEach(btn => {
+        const targetId = btn.dataset.target;
+        const panel = document.getElementById(targetId);
+        if (!panel) return;
+        btn.addEventListener("click", () => {
+          const isActive = btn.classList.contains("active");
+          if (isActive) {
+            btn.classList.remove("active");
+            panel.classList.add("panel-hidden");
+          } else {
+            btn.classList.add("active");
+            panel.classList.remove("panel-hidden");
+          }
+        });
+      });
+      const firstTab = document.querySelector(".tab-btn");
+      if (firstTab) {
+        const firstPanel = document.getElementById(firstTab.dataset.target);
+        firstTab.classList.add("active");
+        if (firstPanel) firstPanel.classList.remove("panel-hidden");
+      }
+    }
+
+    function setupLegendToggles() {
+      document.querySelectorAll(".legend-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const chartName = btn.dataset.chart;
+          const datasetKey = btn.dataset.dataset;
+
+          let chart = null;
+          let index = 0;
+
+          if (chartName === "dau-mau") {
+            chart = chartDauMau;
+            index = datasetKey === "dau" ? 0 : 1;
+          } else if (chartName === "ingresos") {
+            chart = chartIngresos;
+            index = datasetKey === "ingresos" ? 0 : 1;
+          }
+
+          if (!chart || !chart.data.datasets[index]) return;
+
+          const ds = chart.data.datasets[index];
+          const newHidden = !ds.hidden;
+          ds.hidden = newHidden;
+          btn.classList.toggle("active", !newHidden);
+          chart.update();
+        });
+      });
+    }
+
+    function exportarCSV() {
+      if (!metricasJuegoGlobal.length && !metricasMonetGlobal.length) {
+        alert("No hay datos para exportar todavía.");
+        return;
+      }
+
+      const lineas = [];
+
+      lineas.push("MÉTRICAS DE JUEGO");
+      lineas.push("Mes,DAU,MAU,Nuevos usuarios,Tiempo sesión, Sesiones/día,D1,D7,D30,Churn");
+      metricasJuegoGlobal.forEach(m => {
+        lineas.push([
+          m.mes,
+          m.dau,
+          m.mau,
+          m.nuevos_usuarios,
+          m.tiempo_sesion,
+          m.sesiones,
+          m.d1,
+          m.d7,
+          m.d30,
+          m.churn
+        ].join(","));
+      });
+
+      lineas.push("");
+
+      lineas.push("MÉTRICAS DE MONETIZACIÓN");
+      lineas.push("Mes,Ingresos,IAP,Ads,ARPDAU,ARPPU,Pagadores,CAC,ROAS,Conversión");
+      metricasMonetGlobal.forEach(m => {
+        lineas.push([
+          m.mes,
+          m.ingresos,
+          m.iap,
+          m.ads,
+          m.arpdau,
+          m.arppu,
+          m.pagadores,
+          m.cac,
+          m.roas,
+          m.conversion
+        ].join(","));
+      });
+
+      const contenido = lineas.join("\r\n");
+      const blob = new Blob([contenido], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "dashboard_metricas_juego.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportarPDF() {
+      if (!metricasJuegoGlobal.length && !metricasMonetGlobal.length) {
+        alert("No hay datos para exportar todavía.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("l", "pt", "a4");
+
+      doc.setFontSize(16);
+      doc.text("Dashboard de Juego - Métricas", 40, 40);
+      doc.setFontSize(10);
+      doc.text("Reporte ejecutivo generado desde Supabase", 40, 60);
+
+      doc.setFontSize(12);
+      doc.text("Métricas de juego", 40, 80);
+      const colsJuego = ["Mes", "DAU", "MAU", "Nuevos usuarios", "Tiempo sesión", "Sesiones/día", "D1", "D7", "D30", "Churn"];
+      const rowsJuego = metricasJuegoGlobal.map(m => [
+        m.mes,
+        m.dau,
+        m.mau,
+        m.nuevos_usuarios,
+        m.tiempo_sesion,
+        m.sesiones,
+        m.d1,
+        m.d7,
+        m.d30,
+        m.churn
+      ]);
+
+      doc.autoTable({
+        head: [colsJuego],
+        body: rowsJuego,
+        startY: 90,
+        theme: "grid",
+        styles: { fontSize: 8 }
+      });
+
+      const finalY = doc.lastAutoTable.finalY || 120;
+
+      doc.text("Métricas de monetización", 40, finalY + 25);
+      const colsMonet = ["Mes", "Ingresos", "IAP", "Ads", "ARPDAU", "ARPPU", "Pagadores", "CAC", "ROAS", "Conv %"];
+      const rowsMonet = metricasMonetGlobal.map(m => [
+        m.mes,
+        m.ingresos,
+        m.iap,
+        m.ads,
+        m.arpdau,
+        m.arppu,
+        m.pagadores,
+        <td>${m.churn}</td>
+          `;
+          tbodyJuego.appendChild(tr);
+        });
+      }
+
+      tbodyMonet.innerHTML = "";
+      if (errorMonet) {
+        tbodyMonet.innerHTML =
+          "<tr><td colspan='10'>Error Supabase: " +
+          (errorMonet.message || "desconocido") +
+          "</td></tr>";
+      } else {
+        metricasMonetGlobal.forEach(m => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+        < td > ${ m.mes }</td >
+            <td>${formatoMoneda(m.ingresos)}</td>
+            <td>${formatoMoneda(m.iap)}</td>
+            <td>${formatoMoneda(m.ads)}</td>
+            <td>${formatoNumero(m.arpdau, 2)}</td>
+            <td>${formatoNumero(m.arppu, 2)}</td>
+            <td>${m.pagadores}</td>
+            <td>${formatoNumero(m.cac, 2)}</td>
+            <td>${formatoNumero(m.roas, 1)}</td>
+            <td>${formatoNumero(m.conversion, 1)}</td>
+          `;
+          tbodyMonet.appendChild(tr);
+        });
+      }
+
+      inicializarSelectorMes();
+      actualizarKPIsParaMes();
+      aplicarFiltroMeses();
+    }
+
+    function setupPanelTabs() {
+      const tabs = document.querySelectorAll(".tab-btn");
+      tabs.forEach(btn => {
+        const targetId = btn.dataset.target;
+        const panel = document.getElementById(targetId);
+        if (!panel) return;
+        btn.addEventListener("click", () => {
+          const isActive = btn.classList.contains("active");
+          if (isActive) {
+            btn.classList.remove("active");
+            panel.classList.add("panel-hidden");
+          } else {
+            btn.classList.add("active");
+            panel.classList.remove("panel-hidden");
+          }
+        });
+      });
+      const firstTab = document.querySelector(".tab-btn");
+      if (firstTab) {
+        const firstPanel = document.getElementById(firstTab.dataset.target);
+        firstTab.classList.add("active");
+        if (firstPanel) firstPanel.classList.remove("panel-hidden");
+      }
+    }
+
+    function setupLegendToggles() {
+      document.querySelectorAll(".legend-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const chartName = btn.dataset.chart;
+          const datasetKey = btn.dataset.dataset;
+
+          let chart = null;
+          let index = 0;
+
+          if (chartName === "dau-mau") {
+            chart = chartDauMau;
+            index = datasetKey === "dau" ? 0 : 1;
+          } else if (chartName === "ingresos") {
+            chart = chartIngresos;
+            index = datasetKey === "ingresos" ? 0 : 1;
+          }
+
+          if (!chart || !chart.data.datasets[index]) return;
+
+          const ds = chart.data.datasets[index];
+          const newHidden = !ds.hidden;
+          ds.hidden = newHidden;
+          btn.classList.toggle("active", !newHidden);
+          chart.update();
+        });
+      });
+    }
+
+    function exportarCSV() {
+      if (!metricasJuegoGlobal.length && !metricasMonetGlobal.length) {
+        alert("No hay datos para exportar todavía.");
+        return;
+      }
+
+      const lineas = [];
+
+      lineas.push("MÉTRICAS DE JUEGO");
+      lineas.push("Mes,DAU,MAU,Nuevos usuarios,Tiempo sesión, Sesiones/día,D1,D7,D30,Churn");
+      metricasJuegoGlobal.forEach(m => {
+        lineas.push([
+          m.mes,
+          m.dau,
+          m.mau,
+          m.nuevos_usuarios,
+          m.tiempo_sesion,
+          m.sesiones,
+          m.d1,
+          m.d7,
+          m.d30,
+          m.churn
+        ].join(","));
+      });
+
+      lineas.push("");
+
+      lineas.push("MÉTRICAS DE MONETIZACIÓN");
+      lineas.push("Mes,Ingresos,IAP,Ads,ARPDAU,ARPPU,Pagadores,CAC,ROAS,Conversión");
+      metricasMonetGlobal.forEach(m => {
+        lineas.push([
+          m.mes,
+          m.ingresos,
+          m.iap,
+          m.ads,
+          m.arpdau,
+          m.arppu,
+          m.pagadores,
+          m.cac,
+          m.roas,
+          m.conversion
+        ].join(","));
+      });
+
+      const contenido = lineas.join("\r\n");
+      const blob = new Blob([contenido], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "dashboard_metricas_juego.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportarPDF() {
+      if (!metricasJuegoGlobal.length && !metricasMonetGlobal.length) {
+        alert("No hay datos para exportar todavía.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("l", "pt", "a4");
+
+      doc.setFontSize(16);
+      doc.text("Dashboard de Juego - Métricas", 40, 40);
+      doc.setFontSize(10);
+      doc.text("Reporte ejecutivo generado desde Supabase", 40, 60);
+
+      doc.setFontSize(12);
+      doc.text("Métricas de juego", 40, 80);
+      const colsJuego = ["Mes", "DAU", "MAU", "Nuevos usuarios", "Tiempo sesión", "Sesiones/día", "D1", "D7", "D30", "Churn"];
+      const rowsJuego = metricasJuegoGlobal.map(m => [
+        m.mes,
+        m.dau,
+        m.mau,
+        m.nuevos_usuarios,
+        m.tiempo_sesion,
+        m.sesiones,
+        m.d1,
+        m.d7,
+        m.d30,
+        m.churn
+      ]);
+
+      doc.autoTable({
+        head: [colsJuego],
+        body: rowsJuego,
+        startY: 90,
+        theme: "grid",
+        styles: { fontSize: 8 }
+      });
+
+      const finalY = doc.lastAutoTable.finalY || 120;
+
+      doc.text("Métricas de monetización", 40, finalY + 25);
+      const colsMonet = ["Mes", "Ingresos", "IAP", "Ads", "ARPDAU", "ARPPU", "Pagadores", "CAC", "ROAS", "Conv %"];
+      const rowsMonet = metricasMonetGlobal.map(m => [
+        m.mes,
+        m.ingresos,
+        m.iap,
+        m.ads,
+        m.arpdau,
+        m.arppu,
+        m.pagadores,
+        m.cac,
+        m.roas,
+        m.conversion
+      ]);
+
+      doc.autoTable({
+        head: [colsMonet],
+        body: rowsMonet,
+        startY: finalY + 35,
+        theme: "grid",
+        styles: { fontSize: 8 }
+      });
+
+      doc.save("dashboard_metricas_juego.pdf");
+    }
+
+    // Función de suscripción a cambios en tiempo real deshabilitada
+    // (requiere conexión directa a Supabase)
+    function suscribirseCambios() {
+      // Opcional: implementar polling si necesitas actualizaciones automáticas
+      // setInterval(() => cargarDashboard(), 30000); // Actualizar cada 30 segundos
+    }
+
+    document.getElementById("btn-csv").addEventListener("click", exportarCSV);
+    document.getElementById("btn-pdf").addEventListener("click", exportarPDF);
+
+    setupFiltroMeses();
+    setupPanelTabs();
+    setupLegendToggles();
+    await cargarDashboard();
+    suscribirseCambios();
+  </script>
+</body>
+
+</html>

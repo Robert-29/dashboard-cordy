@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard de Juego</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div>
+        <img class="logo-image" src="./cordy.png" alt="">
+      </div>
+      <nav>
+        <a class="nav-link active" href="#">Overview</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2>Resumen mensual</h2>
+          <p class="subtitle">Panel ejecutivo de métricas del juego</p>
+        </div>
+        <div class="topbar-right">
+          <div class="actions">
+            <button class="btn btn-3d btn-primary" id="btn-csv">Exportar CSV</button>
+            <button class="btn btn-3d btn-primary" id="btn-pdf">Exportar PDF</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="cards">
+        <div class="card card-mes">
+          <div class="card-mes-header">
+            <p class="card-label">Mes</p>
+            <div class="card-mes-controls">
+              <button class="month-btn-3d" id="btn-mes-toggle" type="button">
+                <span id="month-label">Enero</span>
+                <span class="month-caret">▾</span>
+              </button>
+              <div class="month-dropdown" id="month-dropdown">
+                <button class="month-option">Enero</button>
+                <button class="month-option">Febrero</button>
+                <button class="month-option">Marzo</button>
+                <button class="month-option">Abril</button>
+                <button class="month-option">Mayo</button>
+                <button class="month-option">Junio</button>
+                <button class="month-option">Julio</button>
+                <button class="month-option">Agosto</button>
+                <button class="month-option">Septiembre</button>
+                <button class="month-option">Octubre</button>
+                <button class="month-option">Noviembre</button>
+                <button class="month-option">Diciembre</button>
+              </div>
+            </div>
+          </div>
+          <p class="card-value" id="kpi-mes">Enero</p>
+        </div>
+
+        <div class="card">
+          <p class="card-label">DAU</p>
+          <p class="card-value" id="kpi-dau">-</p>
+        </div>
+        <div class="card">
+          <p class="card-label">MAU</p>
+          <p class="card-value" id="kpi-mau">-</p>
+        </div>
+        <div class="card">
+          <p class="card-label">Ingresos</p>
+          <p class="card-value" id="kpi-ingresos">$ -</p>
+        </div>
+        <div class="card">
+          <p class="card-label">ARPDAU</p>
+          <p class="card-value" id="kpi-arpdau">-</p>
+        </div>
+        <div class="card">
+          <p class="card-label">Churn</p>
+          <p class="card-value" id="kpi-churn">- %</p>
+        </div>
+      </section>
+
+      <section class="filters">
+        <label for="filtro-meses">Rango de meses:</label>
+        <select id="filtro-meses">
+          <option value="todos">Todos</option>
+          <option value="3">Últimos 3</option>
+          <option value="6">Últimos 6</option>
+          <option value="1">Solo mes seleccionado</option>
+        </select>
+      </section>
+
+      <section class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">DAU vs MAU</h3>
+              <p class="chart-subtitle">Evolución mensual de usuarios</p>
+            </div>
+          </div>
+          <canvas id="chart-dau-mau" class="chart-canvas"></canvas>
+          <div class="chart-legend">
+            <button class="legend-btn legend-primary active" data-chart="dau-mau" data-dataset="dau">
+              <span class="chart-legend-dot chart-dot-primary"></span>
+              DAU
+            </button>
+            <button class="legend-btn legend-secondary active" data-chart="dau-mau" data-dataset="mau">
+              <span class="chart-legend-dot chart-dot-secondary"></span>
+              MAU
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Ingresos &amp; ARPDAU</h3>
+              <p class="chart-subtitle">Desempeño financiero del juego</p>
+            </div>
+          </div>
+          <canvas id="chart-ingresos" class="chart-canvas"></canvas>
+          <div class="chart-legend">
+            <button class="legend-btn legend-primary active" data-chart="ingresos" data-dataset="ingresos">
+              <span class="chart-legend-dot chart-dot-primary"></span>
+              Ingresos
+            </button>
+            <button class="legend-btn legend-tertiary active" data-chart="ingresos" data-dataset="arpdau">
+              <span class="chart-legend-dot chart-dot-tertiary"></span>
+              ARPDAU
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-tabs">
+        <button class="tab-btn" data-target="juego">Métricas de juego por mes</button>
+        <button class="tab-btn" data-target="monetizacion">Métricas de monetización por mes</button>
+      </section>
+
+      <section class="panels-grid">
+        <section class="panel panel-hidden" id="juego">
+          <div class="panel-header">
+            <h3>Métricas de juego por mes</h3>
+            <span class="panel-tag">Engagement</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Mes</th>
+                <th>DAU</th>
+                <th>MAU</th>
+                <th>Nuevos usuarios</th>
+                <th>Tiempo sesión (min)</th>
+                <th>Sesiones/día</th>
+                <th>D1</th>
+                <th>D7</th>
+                <th>D30</th>
+                <th>Churn (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-juego">
+              <tr><td colspan="10">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="panel panel-hidden" id="monetizacion">
+          <div class="panel-header">
+            <h3>Métricas de monetización por mes</h3>
+            <span class="panel-tag panel-tag-alt">Revenue</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Mes</th>
+                <th>Ingresos</th>
+                <th>IAP</th>
+                <th>Ads</th>
+                <th>ARPDAU</th>
+                <th>ARPPU</th>
+                <th>Pagadores</th>
+                <th>CAC</th>
+                <th>ROAS</th>
+                <th>Conversión (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-monetizacion">
+              <tr><td colspan="10">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://crxkboukrypfoddgrgjt.supabase.co";
+    const SUPABASE_ANON_KEY = "tu_clave_anonima_de_supabase";  // Coloca la clave adecuada
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function cargarDashboard() {
+      const { data: metricasJuego, error: errorJuego } = await supabase
+        .from("metricas_juego")
+        .select("id, mes, dau, mau, nuevos_usuarios, tiempo_sesion, sesiones, d1, d7, d30, churn")
+        .order("id", { ascending: true });
+
+      const { data: metricasMonet, error: errorMonet } = await supabase
+        .from("metricas_monetizacion")
+        .select("id, mes, ingresos, iap, ads, arpdau, arppu, pagadores, cac, roas, conversion")
+        .order("id", { ascending: true });
+
+      if (errorJuego || errorMonet) {
+        console.error('Error al cargar los datos:', errorJuego || errorMonet);
+      } else {
+        mostrarDatosMetrica(metricasJuego, metricasMonet);
+      }
+    }
+
+    function mostrarDatosMetrica(metricasJuego, metricasMonet) {
+      const tbodyJuego = document.getElementById('tabla-juego');
+      const tbodyMonet = document.getElementById('tabla-monetizacion');
+
+      tbodyJuego.innerHTML = '';  // Limpiar la tabla antes de mostrar los datos
+      tbodyMonet.innerHTML = '';  // Limpiar la tabla antes de mostrar los datos
+
+      metricasJuego.forEach(m => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${m.mes}</td>
+          <td>${m.dau}</td>
+          <td>${m.mau}</td>
+          <td>${m.nuevos_usuarios}</td>
+          <td>${m.tiempo_sesion}</td>
+          <td>${m.sesiones}</td>
+          <td>${m.d1}</td>
+          <td>${m.d7}</td>
+          <td>${m.d30}</td>
+          <td>${m.churn}</td>
+        `;
+        tbodyJuego.appendChild(tr);
+      });
+
+      metricasMonet.forEach(m => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${m.mes}</td>
+          <td>${m.ingresos}</td>
+          <td>${m.iap}</td>
+          <td>${m.ads}</td>
+          <td>${m.arpdau}</td>
+          <td>${m.arppu}</td>
+          <td>${m.pagadores}</td>
+          <td>${m.cac}</td>
+          <td>${m.roas}</td>
+          <td>${m.conversion}</td>
+        `;
+        tbodyMonet.appendChild(tr);
+      });
+    }
+
+    // Llamar a la función para cargar los datos
+    cargarDashboard();
+  </script>
+</body>
+</html>
